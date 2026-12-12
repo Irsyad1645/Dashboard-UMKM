@@ -112,9 +112,9 @@ with st.sidebar:
 
 inject_styles(dark_mode=dark_mode)
 
-top_left, top_right = st.columns([5.2, 1], vertical_alignment="center")
+top_left, top_right = st.columns([18, 1], vertical_alignment="center")
 with top_right:
-    if st.button("? Panduan Owner", width="stretch"):
+    if st.button("?", key="owner_guide_btn", help="Panduan Owner"):
         show_owner_guide()
 
 params = build_params_from_state()
