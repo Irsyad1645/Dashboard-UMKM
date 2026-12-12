@@ -272,6 +272,30 @@ def inject_styles(dark_mode: bool = False) -> None:
         transform: translateY(-1px);
     }}
 
+    /* Circular '?' Owner Guide button */
+    .st-key-owner_guide_btn {{
+        display: flex !important;
+        justify-content: flex-end !important;
+    }}
+    .st-key-owner_guide_btn button {{
+        width: 32px !important;
+        min-width: 32px !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 !important;
+        border-radius: 999px !important;
+        font-weight: 800 !important;
+        font-size: 13px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }}
+    .st-key-owner_guide_btn button:hover {{
+        background: var(--sage) !important;
+        border-color: var(--pine) !important;
+        color: var(--pine-text) !important;
+    }}
+
     /* Number inputs, Metrics, Captions, Segmented Control */
     [data-testid="stWidgetLabel"] p,
     [data-testid="stMetricLabel"] p,
