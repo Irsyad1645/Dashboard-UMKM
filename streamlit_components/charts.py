@@ -1,6 +1,7 @@
-"""Altair chart builders for the YusufTech Cloud Streamlit dashboard."""
+"""Altair and interactive SVG chart builders for the YusufTech Cloud Streamlit dashboard."""
 from __future__ import annotations
 
+import json
 import math
 
 import altair as alt
@@ -22,7 +23,8 @@ def _style_chart(chart: alt.Chart, dark_mode: bool, height: int = 280) -> alt.Ch
             titleColor=title_color,
             gridColor=grid_color,
             gridDash=[3, 4],
-            domainColor=grid_color,
+            domain=False,
+            ticks=False,
             labelFont="Inter",
             titleFont="Inter",
             labelFontSize=11,
@@ -445,7 +447,10 @@ def build_segment_donut_chart(segments: list[dict], dark_mode: bool = False) -> 
     if df.empty:
         df = pd.DataFrame([{"Segmen": "Lainnya", "Nominal": 1, "Persen": "0%", "Fmt": "Rp 0", "Color": "#C0022F"}])
 
-    chart = (
+    total_amount = sum(seg["amount"] for seg in segments)
+    center_label = f"Rp {total_amount / 1_000_000:.1f}".replace(".", ",") + " jt" if abs(total_amount) >= 1_000_000 else format_rupiah(total_amount)
+
+    arc = (
         alt.Chart(df)
         .mark_arc(innerRadius=58, outerRadius=95, padAngle=0.02, cornerRadius=4)
         .encode(
@@ -462,4 +467,457 @@ def build_segment_donut_chart(segments: list[dict], dark_mode: bool = False) -> 
             ],
         )
     )
-    return _style_chart(chart, dark_mode, height=235)
+    txt_col = "#f3f4f6" if dark_mode else "#1c1917"
+    muted_col = "#9ca8a1" if dark_mode else "#57534e"
+    center_main = alt.Chart(pd.DataFrame([{"text": center_label}])).mark_text(
+        fontSize=15, fontWeight="bold", dy=-6, color=txt_col
+    ).encode(text="text:N")
+    center_sub = alt.Chart(pd.DataFrame([{"text": f"Total ({len(segments)} segmen)"}])).mark_text(
+        fontSize=10, dy=12, color=muted_col
+    ).encode(text="text:N")
+    return _style_chart((arc + center_main + center_sub), dark_mode, height=235)
+
+
+def build_segment_donut_html(segments: list[dict], dark_mode: bool = False) -> str:
+    """Interactive Donut chart with center total/percentage readout and hover/click legend."""
+    from streamlit_components.state import format_compact_rp
+
+    total_income = sum(int(seg["amount"]) for seg in segments)
+    total_label = format_compact_rp(total_income)
+    slices_payload = []
+    for seg in segments:
+        col = get_segment(seg["label"])["color"]
+        slices_payload.append({
+            "label": str(seg["label"]),
+            "amount": int(seg["amount"]),
+            "compact": format_compact_rp(seg["amount"]),
+            "pct": int(seg["pct"]),
+            "color": col,
+        })
+
+    slices_json = json.dumps(slices_payload)
+    text_col = "#f3f4f6" if dark_mode else "#1c1917"
+    muted_col = "#9ca8a1" if dark_mode else "#57534e"
+    surface_col = "#141c18" if dark_mode else "#ffffff"
+    track_col = "#2a3831" if dark_mode else "#e7e5df"
+    hover_bg = "rgba(34, 197, 94, 0.12)" if dark_mode else "rgba(21, 128, 61, 0.06)"
+
+    return f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; font-family: "Inter", system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; }}
+  html, body {{ margin: 0; padding: 0; background: transparent; overflow: hidden; color: {text_col}; }}
+  .layout {{
+    display: flex; align-items: center; justify-content: center; gap: 22px;
+    min-height: 230px; padding: 6px 4px;
+  }}
+  .donut-wrap {{ position: relative; width: 204px; height: 204px; flex: 0 0 auto; }}
+  svg {{ display: block; width: 100%; height: 100%; overflow: visible; }}
+  .track {{ stroke: {track_col}; opacity: 0.45; }}
+  .slice {{ cursor: pointer; outline: none; transition: stroke-width .2s cubic-bezier(.22,1,.36,1), opacity .2s ease, filter .2s ease; }}
+  .slice.active {{ filter: drop-shadow(0 5px 12px rgba(0,0,0,0.22)); }}
+  .slice.dimmed {{ opacity: 0.35; }}
+  .center {{
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    pointer-events: none; padding: 0 34px;
+  }}
+  .center strong {{
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 19px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; color: {text_col};
+  }}
+  .center strong.pct {{ font-size: 24px; }}
+  .center span {{ margin-top: 3px; color: {muted_col}; font-size: 11.5px; font-weight: 700; }}
+  .center small {{ margin-top: 2px; color: {muted_col}; font-size: 10.5px; font-weight: 600; }}
+  .legend {{ flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; max-width: 310px; }}
+  .legend-item {{
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border: none; border-radius: 10px; background: {surface_col};
+    padding: 10px 12px; color: {text_col}; cursor: pointer; text-align: left;
+    transition: transform .18s ease, background-color .18s ease, opacity .18s ease;
+  }}
+  .legend-item:hover, .legend-item.active {{ transform: translateX(3px); background: {hover_bg}; }}
+  .legend-item.dimmed {{ opacity: 0.5; }}
+  .left {{ display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: {text_col}; }}
+  .dot {{ width: 9px; height: 9px; border-radius: 50%; display: inline-block; }}
+  .right {{ display: inline-flex; align-items: center; gap: 10px; }}
+  .right small {{ color: {muted_col}; font-size: 11.5px; font-weight: 600; }}
+  .right strong {{ color: {text_col}; font-size: 13px; font-weight: 800; min-width: 36px; text-align: right; }}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="donut-wrap">
+    <svg id="donutSvg" viewBox="0 0 210 210"></svg>
+    <div class="center" id="centerBox"></div>
+  </div>
+  <div class="legend" id="legendBox"></div>
+</div>
+<script>
+const SLICES = {slices_json};
+const TOTAL_INCOME = {total_income};
+const TOTAL_LABEL = {json.dumps(total_label)};
+const R = 74;
+const C = 2 * Math.PI * R;
+
+let hovered = null;
+let selected = null;
+
+function esc(s) {{
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}}
+
+function render() {{
+  const activeIdx = hovered !== null ? hovered : selected;
+  const svg = document.getElementById("donutSvg");
+  const center = document.getElementById("centerBox");
+  const legend = document.getElementById("legendBox");
+
+  let cumDeg = -90;
+  let svgHtml = `<circle class="track" cx="105" cy="105" r="${{R}}" fill="none" stroke-width="26" />`;
+
+  SLICES.forEach((s, i) => {{
+    const frac = TOTAL_INCOME > 0 ? s.amount / TOTAL_INCOME : s.pct / 100;
+    const sweep = Math.max(0, frac * 360);
+    const segLen = Math.max(0, frac * C);
+    const gap = SLICES.length > 1 ? 2.5 : 0;
+    const dashLen = Math.max(0, segLen - gap);
+    const isAct = activeIdx === i;
+    const isDim = activeIdx !== null && !isAct;
+    svgHtml += `<circle class="slice ${{isAct ? 'active' : ''}} ${{isDim ? 'dimmed' : ''}}" ` +
+      `data-idx="${{i}}" cx="105" cy="105" r="${{R}}" fill="none" stroke="${{s.color}}" ` +
+      `stroke-width="${{isAct ? 33 : 26}}" stroke-dasharray="${{dashLen}} ${{C}}" ` +
+      `transform="rotate(${{cumDeg}} 105 105)" />`;
+    cumDeg += sweep;
+  }});
+  svg.innerHTML = svgHtml;
+
+  if (activeIdx !== null && SLICES[activeIdx]) {{
+    const s = SLICES[activeIdx];
+    center.innerHTML = `<strong class="pct" style="color:${{s.color}}">${{s.pct}}%</strong><span>${{esc(s.label)}}</span><small>${{esc(s.compact)}}</small>`;
+  }} else {{
+    center.innerHTML = `<strong>${{esc(TOTAL_LABEL)}}</strong><span>Total Income</span><small>${{SLICES.length}} segmen</small>`;
+  }}
+
+  legend.innerHTML = SLICES.map((s, i) => {{
+    const isAct = activeIdx === i;
+    const isDim = activeIdx !== null && !isAct;
+    return `<button type="button" class="legend-item ${{isAct ? 'active' : ''}} ${{isDim ? 'dimmed' : ''}}" data-idx="${{i}}">` +
+      `<span class="left"><i class="dot" style="background:${{s.color}}"></i>${{esc(s.label)}}</span>` +
+      `<span class="right"><small>${{esc(s.compact)}}</small><strong>${{s.pct}}%</strong></span>` +
+      `</button>`;
+  }}).join("");
+
+  document.querySelectorAll("[data-idx]").forEach(el => {{
+    const idx = Number(el.dataset.idx);
+    el.addEventListener("mouseenter", () => {{ hovered = idx; render(); }});
+    el.addEventListener("mouseleave", () => {{ hovered = null; render(); }});
+    el.addEventListener("click", () => {{ selected = (selected === idx ? null : idx); render(); }});
+  }});
+}}
+
+render();
+</script>
+</body>
+</html>"""
+
+
+def build_risk_matrix_html(points: list[dict], show_labels: bool = True, dark_mode: bool = False) -> str:
+    """Interactive borderless SVG Risk Matrix with strict zoom bounds (span 15..100, clamped 0..100)."""
+    pts_payload = []
+    for pt in points:
+        seg = get_segment(pt.get("segment"))
+        pts_payload.append({
+            "id": str(pt["id"]),
+            "name": str(pt["name"]),
+            "segment": seg["label"],
+            "color": seg["color"],
+            "websites": max(0, int(pt["websites"])),
+            "x": float(pt["x"]),
+            "y": float(pt["y"]),
+            "status": str(pt["status"]),
+        })
+
+    pts_json = json.dumps(pts_payload)
+    segs_json = json.dumps(SEGMENTS)
+    show_labels_js = "true" if show_labels else "false"
+
+    text_col = "#f3f4f6" if dark_mode else "#1c1917"
+    muted_col = "#9ca8a1" if dark_mode else "#57534e"
+    surface_col = "#141c18" if dark_mode else "#ffffff"
+    subtle_col = "#1b2520" if dark_mode else "#f5f5f0"
+    grid_col = "#2a3831" if dark_mode else "#e7e5df"
+    pine_col = "#16a34a" if dark_mode else "#15803d"
+    safe_fill = "rgba(34, 197, 94, 0.16)" if dark_mode else "rgba(34, 197, 94, 0.12)"
+    churn_fill = "rgba(249, 115, 22, 0.18)" if dark_mode else "rgba(249, 115, 22, 0.13)"
+    late_fill = "rgba(250, 204, 21, 0.15)" if dark_mode else "rgba(234, 179, 8, 0.15)"
+    crit_fill = "rgba(239, 68, 68, 0.20)" if dark_mode else "rgba(239, 68, 68, 0.15)"
+    safe_lbl = "#4ade80" if dark_mode else "#15803d"
+    churn_lbl = "#fb923c" if dark_mode else "#c2410c"
+    late_lbl = "#facc15" if dark_mode else "#a16207"
+    crit_lbl = "#f87171" if dark_mode else "#b91c1c"
+    tip_bg = "#141c18" if dark_mode else "#ffffff"
+    tip_shadow = "0 8px 22px rgba(0,0,0,0.45)" if dark_mode else "0 8px 22px rgba(28,25,23,0.14)"
+
+    return f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; font-family: "Inter", system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; }}
+  html, body {{ margin: 0; padding: 0; background: transparent; overflow: hidden; color: {text_col}; }}
+  .wrap {{ width: 100%; position: relative; background: transparent; border: none; }}
+  .toolbar {{
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 4px 4px 8px;
+  }}
+  .legends {{ display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; color: {muted_col}; }}
+  .legends span {{ display: inline-flex; align-items: center; gap: 5px; }}
+  .dot {{ width: 9px; height: 9px; border-radius: 50%; display: inline-block; }}
+  .controls {{ display: flex; align-items: center; gap: 6px; }}
+  .readout {{ font-size: 11.5px; font-weight: 600; color: {muted_col}; margin-right: 4px; }}
+  .btn {{
+    min-width: 30px; height: 28px; border: none; border-radius: 7px;
+    background: {subtle_col}; color: {text_col}; font-size: 13px; font-weight: 700;
+    padding: 0 9px; cursor: pointer; transition: background-color .16s ease, color .16s ease;
+  }}
+  .btn:hover:not(:disabled) {{ background: {pine_col}; color: #ffffff; }}
+  .btn:disabled {{ opacity: 0.4; cursor: default; }}
+  svg {{ display: block; width: 100%; height: 375px; user-select: none; touch-action: pan-y; }}
+  svg.pannable {{ cursor: grab; touch-action: none; }}
+  svg.dragging {{ cursor: grabbing; }}
+  .gridline {{ stroke: {grid_col}; stroke-dasharray: 3 4; stroke-width: 1; }}
+  .threshold {{ stroke: #dc2626; stroke-dasharray: 5 4; stroke-width: 1.5; opacity: 0.78; }}
+  .tick {{ fill: {muted_col}; font-size: 10.5px; }}
+  .ax-title {{ fill: {text_col}; font-size: 11px; font-weight: 700; }}
+  .qlabel {{ font-size: 10px; font-weight: 800; letter-spacing: .06em; pointer-events: none; opacity: 0.92; }}
+  .pt-label {{ fill: {text_col}; font-size: 10px; font-weight: 600; pointer-events: none; }}
+  .pt-circle {{ cursor: pointer; transition: transform .14s ease; transform-box: fill-box; transform-origin: center; }}
+  .pt-circle:hover {{ transform: scale(1.18); }}
+  .tooltip {{
+    position: fixed; z-index: 50; pointer-events: none; opacity: 0;
+    background: {tip_bg}; color: {text_col}; border-radius: 9px;
+    padding: 9px 11px; font-size: 11.5px; line-height: 1.45;
+    box-shadow: {tip_shadow}; transition: opacity .1s ease; min-width: 175px;
+  }}
+  .tooltip strong {{ display: block; font-size: 12px; margin-bottom: 3px; }}
+  .tooltip span {{ display: block; color: {muted_col}; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <div class="legends" id="legends"></div>
+    <div class="controls">
+      <span class="readout" id="readout">X 0–100 · Y 0–100</span>
+      <button class="btn" id="zoomIn" title="Perbesar (maks. 15 unit)">+</button>
+      <button class="btn" id="zoomOut" title="Perkecil">−</button>
+      <button class="btn" id="resetBtn" style="font-size:11px;">Reset</button>
+    </div>
+  </div>
+  <svg id="matrixSvg" viewBox="0 0 920 375" preserveAspectRatio="xMidYMid meet"></svg>
+  <div class="tooltip" id="tooltip"></div>
+</div>
+<script>
+const POINTS = {pts_json};
+const SEGMENTS = {segs_json};
+const SHOW_LABELS = {show_labels_js};
+const MIN_SPAN = 15;
+const MAX_SPAN = 100;
+
+const plot = {{ left: 54, top: 14, width: 846, height: 312 }};
+let view = {{ xMin: 0, xMax: 100, yMin: 0, yMax: 100 }};
+let dragState = null;
+
+const svg = document.getElementById("matrixSvg");
+const readout = document.getElementById("readout");
+const tooltip = document.getElementById("tooltip");
+const zoomInBtn = document.getElementById("zoomIn");
+const zoomOutBtn = document.getElementById("zoomOut");
+
+const legendsEl = document.getElementById("legends");
+legendsEl.innerHTML = '<span><strong style="color:{text_col}">Segmen:</strong></span>' +
+  SEGMENTS.map(s => `<span><i class="dot" style="background:${{s.color}}"></i>${{s.label}}</span>`).join("");
+
+function clampView(v) {{
+  let w = Math.min(MAX_SPAN, Math.max(MIN_SPAN, v.xMax - v.xMin));
+  let h = Math.min(MAX_SPAN, Math.max(MIN_SPAN, v.yMax - v.yMin));
+  let xMin = Math.max(0, Math.min(100 - w, v.xMin));
+  let yMin = Math.max(0, Math.min(100 - h, v.yMin));
+  return {{ xMin, xMax: xMin + w, yMin, yMax: yMin + h }};
+}}
+
+function zoom(factor, fx = 0.5, fy = 0.5) {{
+  const oldW = view.xMax - view.xMin;
+  const oldH = view.yMax - view.yMin;
+  const newW = Math.min(MAX_SPAN, Math.max(MIN_SPAN, oldW * factor));
+  const newH = Math.min(MAX_SPAN, Math.max(MIN_SPAN, oldH * factor));
+  if (Math.abs(newW - oldW) < 0.01 && Math.abs(newH - oldH) < 0.01) return false;
+  const ax = view.xMin + fx * oldW;
+  const ay = view.yMin + fy * oldH;
+  view = clampView({{ xMin: ax - fx * newW, xMax: ax - fx * newW + newW, yMin: ay - fy * newH, yMax: ay - fy * newH + newH }});
+  render();
+  return true;
+}}
+
+function sx(v) {{ return plot.left + ((v - view.xMin) / (view.xMax - view.xMin)) * plot.width; }}
+function sy(v) {{ return plot.top + plot.height - ((v - view.yMin) / (view.yMax - view.yMin)) * plot.height; }}
+
+function esc(s) {{
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}}
+
+function render() {{
+  const spanX = view.xMax - view.xMin;
+  const isZoomed = spanX < 99.9 || (view.yMax - view.yMin) < 99.9;
+  svg.classList.toggle("pannable", isZoomed);
+  readout.textContent = `X ${{Math.round(view.xMin)}}–${{Math.round(view.xMax)}} · Y ${{Math.round(view.yMin)}}–${{Math.round(view.yMax)}}`;
+  zoomInBtn.disabled = spanX <= MIN_SPAN + 0.1;
+  zoomOutBtn.disabled = spanX >= MAX_SPAN - 0.1;
+
+  const tx = sx(55);
+  const ty = sy(55);
+  const xTicks = Array.from({{length: 6}}, (_, i) => view.xMin + (spanX / 5) * i);
+  const yTicks = Array.from({{length: 6}}, (_, i) => view.yMin + ((view.yMax - view.yMin) / 5) * i);
+
+  let html = `<defs><clipPath id="clip"><rect x="${{plot.left}}" y="${{plot.top}}" width="${{plot.width}}" height="${{plot.height}}" /></clipPath></defs>`;
+  html += `<g clip-path="url(#clip)">`;
+  html += `<rect x="${{plot.left}}" y="${{ty}}" width="${{Math.max(0, tx - plot.left)}}" height="${{Math.max(0, plot.top + plot.height - ty)}}" fill="{safe_fill}" />`;
+  html += `<rect x="${{plot.left}}" y="${{plot.top}}" width="${{Math.max(0, tx - plot.left)}}" height="${{Math.max(0, ty - plot.top)}}" fill="{churn_fill}" />`;
+  html += `<rect x="${{tx}}" y="${{ty}}" width="${{Math.max(0, plot.left + plot.width - tx)}}" height="${{Math.max(0, plot.top + plot.height - ty)}}" fill="{late_fill}" />`;
+  html += `<rect x="${{tx}}" y="${{plot.top}}" width="${{Math.max(0, plot.left + plot.width - tx)}}" height="${{Math.max(0, ty - plot.top)}}" fill="{crit_fill}" />`;
+  html += `</g>`;
+
+  for (const t of xTicks) {{
+    const x = sx(t);
+    html += `<line class="gridline" x1="${{x}}" x2="${{x}}" y1="${{plot.top}}" y2="${{plot.top + plot.height}}" />`;
+    html += `<text class="tick" text-anchor="middle" x="${{x}}" y="${{plot.top + plot.height + 16}}">${{Math.round(t)}}</text>`;
+  }}
+  for (const t of yTicks) {{
+    const y = sy(t);
+    html += `<line class="gridline" x1="${{plot.left}}" x2="${{plot.left + plot.width}}" y1="${{y}}" y2="${{y}}" />`;
+    html += `<text class="tick" text-anchor="end" x="${{plot.left - 8}}" y="${{y + 4}}">${{Math.round(t)}}</text>`;
+  }}
+
+  if (view.xMin <= 55 && view.xMax >= 55) html += `<line class="threshold" x1="${{tx}}" x2="${{tx}}" y1="${{plot.top}}" y2="${{plot.top + plot.height}}" />`;
+  if (view.yMin <= 55 && view.yMax >= 55) html += `<line class="threshold" x1="${{plot.left}}" x2="${{plot.left + plot.width}}" y1="${{ty}}" y2="${{ty}}" />`;
+
+  if (view.xMin <= 55 && view.xMax >= 55 && view.yMin <= 55 && view.yMax >= 55) {{
+    html += `<text class="qlabel" fill="{safe_lbl}" x="${{plot.left + 10}}" y="${{plot.top + plot.height - 10}}">ZONA AMAN</text>`;
+    html += `<text class="qlabel" fill="{churn_lbl}" x="${{plot.left + 10}}" y="${{plot.top + 18}}">WASPADA CHURN</text>`;
+    html += `<text class="qlabel" fill="{late_lbl}" text-anchor="end" x="${{plot.left + plot.width - 10}}" y="${{plot.top + plot.height - 10}}">RISIKO TELAT BAYAR</text>`;
+    html += `<text class="qlabel" fill="{crit_lbl}" text-anchor="end" x="${{plot.left + plot.width - 10}}" y="${{plot.top + 18}}">ZONA KRITIS (TELAT &amp; CHURN)</text>`;
+  }}
+
+  const visible = POINTS.filter(p => p.x >= view.xMin && p.x <= view.xMax && p.y >= view.yMin && p.y <= view.yMax);
+  const placed = [];
+  const layout = visible.map(p => {{
+    const cx = sx(p.x);
+    const cy = sy(p.y);
+    const r = 5 + ((Math.sqrt(Math.max(1, p.websites)) - 1) / (Math.sqrt(30) - 1)) * 8;
+    const nearRight = cx > plot.left + plot.width - 140;
+    let dx = nearRight ? -(r + 6) : (r + 6);
+    let dy = 3;
+    for (const prev of placed) {{
+      if (Math.abs(prev.x - cx) < 110 && Math.abs(prev.y - (cy + dy)) < 13) {{
+        dy = prev.y > cy ? -11 : 13;
+      }}
+    }}
+    placed.push({{ x: cx, y: cy + dy }});
+    return {{ p, cx, cy, r, dx, dy, anchor: nearRight ? "end" : "start" }};
+  }});
+
+  if (SHOW_LABELS) {{
+    html += `<g clip-path="url(#clip)">`;
+    for (const item of layout) {{
+      html += `<text class="pt-label" text-anchor="${{item.anchor}}" x="${{item.cx + item.dx}}" y="${{item.cy + item.dy}}">${{esc(item.p.name)}} (${{item.p.websites}})</text>`;
+    }}
+    html += `</g>`;
+  }}
+
+  html += `<g clip-path="url(#clip)">`;
+  layout.forEach((item, idx) => {{
+    const isCrit = item.p.x >= 55 && item.p.y >= 55;
+    const isRisk = item.p.x >= 55 || item.p.y >= 55;
+    const ringCol = isCrit ? "#DC2626" : (item.p.y >= 55 ? "#EA580C" : "#CA8A04");
+    if (isRisk) {{
+      html += `<circle cx="${{item.cx}}" cy="${{item.cy}}" r="${{item.r + 4.5}}" fill="none" stroke="${{ringCol}}" stroke-opacity="0.75" stroke-width="1.8" stroke-dasharray="2.5 2" />`;
+    }}
+    html += `<circle class="pt-circle" data-idx="${{idx}}" cx="${{item.cx}}" cy="${{item.cy}}" r="${{item.r}}" fill="${{item.p.color}}" stroke="{surface_col}" stroke-width="2" />`;
+  }});
+  html += `</g>`;
+
+  html += `<text class="ax-title" text-anchor="middle" x="${{plot.left + plot.width / 2}}" y="366">Skor Telat Bayar (0–100)</text>`;
+  html += `<text class="ax-title" text-anchor="middle" transform="translate(15 ${{plot.top + plot.height / 2}}) rotate(-90)">Skor Tidak Lanjut / Churn (0–100)</text>`;
+  svg.innerHTML = html;
+
+  svg.querySelectorAll(".pt-circle").forEach(el => {{
+    const p = layout[Number(el.dataset.idx)].p;
+    el.addEventListener("mouseenter", (e) => {{
+      tooltip.innerHTML = `<strong>${{esc(p.id)}} · ${{esc(p.name)}}</strong>` +
+        `<span>Segmen: ${{esc(p.segment)}} · ${{p.websites}} Web</span>` +
+        `<span>Skor Telat: ${{p.x.toFixed(1)}}</span>` +
+        `<span>Skor Churn: ${{p.y.toFixed(1)}}</span>` +
+        `<span>Status: ${{esc(p.status)}}</span>`;
+      tooltip.style.opacity = "1";
+      moveTip(e);
+    }});
+    el.addEventListener("mousemove", moveTip);
+    el.addEventListener("mouseleave", () => {{ tooltip.style.opacity = "0"; }});
+  }});
+}}
+
+function moveTip(e) {{
+  const x = Math.min(window.innerWidth - 200, e.clientX + 14);
+  const y = Math.max(8, e.clientY - 24);
+  tooltip.style.left = x + "px";
+  tooltip.style.top = y + "px";
+}}
+
+svg.addEventListener("wheel", (e) => {{
+  const isZoomOutAtMax = e.deltaY > 0 && (view.xMax - view.xMin) >= MAX_SPAN - 0.1;
+  if (isZoomOutAtMax) return;
+  e.preventDefault();
+  const rect = svg.getBoundingClientRect();
+  const svgX = ((e.clientX - rect.left) / rect.width) * 920;
+  const svgY = ((e.clientY - rect.top) / rect.height) * 375;
+  const fx = Math.min(1, Math.max(0, (svgX - plot.left) / plot.width));
+  const fy = Math.min(1, Math.max(0, 1 - (svgY - plot.top) / plot.height));
+  zoom(e.deltaY < 0 ? 0.85 : 1.18, fx, fy);
+}}, {{ passive: false }});
+
+svg.addEventListener("pointerdown", (e) => {{
+  if (e.button !== 0 || e.target.classList.contains("pt-circle")) return;
+  if ((view.xMax - view.xMin) >= 99.9 && (view.yMax - view.yMin) >= 99.9) return;
+  dragState = {{ sx: e.clientX, sy: e.clientY, start: {{ ...view }} }};
+  svg.classList.add("dragging");
+  svg.setPointerCapture?.(e.pointerId);
+}});
+
+svg.addEventListener("pointermove", (e) => {{
+  if (!dragState) return;
+  const rect = svg.getBoundingClientRect();
+  const spanX = dragState.start.xMax - dragState.start.xMin;
+  const spanY = dragState.start.yMax - dragState.start.yMin;
+  const pxW = (plot.width / 920) * rect.width;
+  const pxH = (plot.height / 375) * rect.height;
+  const dx = ((e.clientX - dragState.sx) / Math.max(1, pxW)) * spanX;
+  const dy = ((e.clientY - dragState.sy) / Math.max(1, pxH)) * spanY;
+  view = clampView({{ xMin: dragState.start.xMin - dx, xMax: dragState.start.xMin - dx + spanX, yMin: dragState.start.yMin + dy, yMax: dragState.start.yMin + dy + spanY }});
+  render();
+}});
+
+function endDrag() {{ dragState = null; svg.classList.remove("dragging"); }}
+svg.addEventListener("pointerup", endDrag);
+svg.addEventListener("pointercancel", endDrag);
+
+zoomInBtn.addEventListener("click", () => zoom(0.75));
+zoomOutBtn.addEventListener("click", () => zoom(1.33));
+document.getElementById("resetBtn").addEventListener("click", () => {{ view = {{ xMin: 0, xMax: 100, yMin: 0, yMax: 100 }}; render(); }});
+
+render();
+</script>
+</body>
+</html>"""
