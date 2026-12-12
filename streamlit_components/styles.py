@@ -35,6 +35,8 @@ def inject_styles(dark_mode: bool = False) -> None:
     if dark_mode:
         theme_vars = """
         --canvas: #0d1310;
+        --header-bg: rgba(13, 19, 16, 0.92);
+        --sidebar-bg: #121a16;
         --surface: #141c18;
         --surface-subtle: #1b2520;
         --border: #2a3831;
@@ -50,28 +52,20 @@ def inject_styles(dark_mode: bool = False) -> None:
         --crimson: #f87171;
         --crimson-bg: rgba(239, 68, 68, 0.16);
         --crimson-text: #fca5a5;
+        --hover-bg: rgba(34, 197, 94, 0.08);
+        --hover-border: rgba(74, 222, 128, 0.35);
+        --hover-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.48);
         --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 10px 28px rgba(0,0,0,0.3);
         """
         dark_overrides = """
-        .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
-            background-color: var(--canvas) !important;
-            color: var(--text) !important;
-        }
-        [data-testid="stSidebar"] {
-            background-color: #121a16 !important;
-            border-right: 1px solid var(--border) !important;
-        }
-        [data-testid="stSidebar"] * { color: var(--text); }
-        .stTabs [data-baseweb="tab-list"] {
-            background: var(--surface) !important;
-            border-color: var(--border) !important;
-        }
-        .stTabs [data-baseweb="tab"] { color: var(--muted) !important; }
-        .stTabs [aria-selected="true"] { background: var(--pine) !important; color: #ffffff !important; }
         .kpi-card--green { background: radial-gradient(circle at 92% 12%, rgba(34,197,94,.18), transparent 55%), linear-gradient(145deg, #13221a 0%, #16291f 60%, #193224 100%) !important; border-color: rgba(74,222,128,.24) !important; }
         .kpi-card--yellow { background: radial-gradient(circle at 92% 12%, rgba(250,204,21,.16), transparent 55%), linear-gradient(145deg, #1f1e14 0%, #262316 60%, #2b2717 100%) !important; border-color: rgba(250,204,21,.28) !important; }
         .kpi-card--red { background: radial-gradient(circle at 92% 12%, rgba(248,113,113,.16), transparent 55%), linear-gradient(145deg, #241517 0%, #2a181a 60%, #311b1e 100%) !important; border-color: rgba(248,113,113,.28) !important; }
         .kpi-card--neutral { background: radial-gradient(circle at 92% 12%, rgba(148,163,184,.12), transparent 55%), linear-gradient(145deg, #161d1b 0%, #1b2421 60%, #202a27 100%) !important; border-color: rgba(148,163,184,.22) !important; }
+        .kpi-card--green:hover { border-color: rgba(74,222,128,.45) !important; box-shadow: 0 12px 28px -6px rgba(22,163,74,.22) !important; }
+        .kpi-card--yellow:hover { border-color: rgba(250,204,21,.48) !important; box-shadow: 0 12px 28px -6px rgba(250,204,21,.18) !important; }
+        .kpi-card--red:hover { border-color: rgba(248,113,113,.48) !important; box-shadow: 0 12px 28px -6px rgba(248,113,113,.2) !important; }
+        .kpi-card--neutral:hover { border-color: rgba(148,163,184,.38) !important; box-shadow: 0 12px 28px -6px rgba(0,0,0,.45) !important; }
         .kpi-icon-badge { background: rgba(255,255,255,.08) !important; border-color: rgba(255,255,255,.12) !important; }
         .kpi-footer .pill { background: rgba(13,19,16,.55) !important; border-color: rgba(255,255,255,.12) !important; }
         .business-status--green { background: radial-gradient(circle at 92% 14%, rgba(34,197,94,.16), transparent 52%), linear-gradient(135deg, #122219 0%, #162c20 55%, #1a3526 100%) !important; border-color: rgba(74,222,128,.26) !important; }
@@ -100,6 +94,8 @@ def inject_styles(dark_mode: bool = False) -> None:
     else:
         theme_vars = """
         --canvas: #fafaf7;
+        --header-bg: rgba(250, 250, 247, 0.92);
+        --sidebar-bg: #ffffff;
         --surface: #ffffff;
         --surface-subtle: #f5f5f0;
         --border: #e7e5df;
@@ -115,6 +111,9 @@ def inject_styles(dark_mode: bool = False) -> None:
         --crimson: #dc2626;
         --crimson-bg: #fee2e2;
         --crimson-text: #991b1b;
+        --hover-bg: rgba(21, 128, 61, 0.06);
+        --hover-border: rgba(21, 128, 61, 0.34);
+        --hover-shadow: 0 12px 26px -6px rgba(28, 25, 23, 0.1);
         --shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 9px 28px rgba(28, 25, 23, 0.035);
         """
         dark_overrides = ""
@@ -125,15 +124,40 @@ def inject_styles(dark_mode: bool = False) -> None:
 
     :root {{
         {theme_vars}
+        color-scheme: {"dark" if dark_mode else "light"};
     }}
 
-    html, body, .stApp {{
+    html, body, .stApp, [data-testid="stAppViewContainer"] {{
         font-family: "Inter", sans-serif;
         font-variant-numeric: tabular-nums;
-        background-color: var(--canvas);
-        color: var(--text);
+        background-color: var(--canvas) !important;
+        color: var(--text) !important;
+        transition: background-color .24s ease, color .24s ease;
     }}
 
+    /* Top bar: override Streamlit Cloud dark header with theme-matched translucent header */
+    [data-testid="stHeader"] {{
+        background: var(--header-bg) !important;
+        border-bottom: 1px solid var(--border) !important;
+        backdrop-filter: blur(10px);
+        transition: background-color .24s ease, border-color .24s ease;
+    }}
+    [data-testid="stHeader"] button,
+    [data-testid="stHeader"] a,
+    [data-testid="stHeader"] svg,
+    [data-testid="stToolbar"] button,
+    [data-testid="stToolbar"] svg {{
+        color: var(--muted) !important;
+        fill: currentColor;
+        transition: color .18s ease, background-color .18s ease;
+    }}
+    [data-testid="stHeader"] button:hover,
+    [data-testid="stToolbar"] button:hover {{
+        color: var(--text) !important;
+        background: var(--surface-subtle) !important;
+    }}
+
+    /* 4px Warm Marigold top accent bar */
     .stApp::before {{
         content: "";
         position: fixed;
@@ -141,17 +165,180 @@ def inject_styles(dark_mode: bool = False) -> None:
         height: 4px;
         background: var(--marigold);
         z-index: 999999;
+        pointer-events: none;
     }}
 
     .block-container {{
-        padding-top: 2rem !important;
-        padding-bottom: 2.5rem !important;
-        max-width: 1360px !important;
+        padding: 4rem clamp(1.25rem, 2.5vw, 2.75rem) 2.5rem !important;
+        max-width: 100% !important;
+        width: 100% !important;
     }}
 
+    /* Sidebar theming & text contrast */
     [data-testid="stSidebar"] {{
-        background-color: rgba(255, 255, 255, 0.96);
-        border-right: 1px solid var(--border);
+        background-color: var(--sidebar-bg) !important;
+        border-right: 1px solid var(--border) !important;
+        transition: background-color .24s ease, border-color .24s ease;
+    }}
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] small,
+    [data-testid="stSidebar"] summary,
+    [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {{
+        color: var(--text) !important;
+    }}
+    [data-testid="stSidebar"] [data-testid="stCheckbox"] label span,
+    [data-testid="stSidebar"] [data-testid="stFileUploaderDropzoneInstructions"] span,
+    [data-testid="stSidebar"] [data-testid="stFileUploaderDropzoneInstructions"] small {{
+        color: var(--muted) !important;
+    }}
+    [data-testid="stSidebar"] [data-testid="stExpander"] {{
+        background: var(--surface-subtle) !important;
+        border-color: var(--border) !important;
+    }}
+    [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {{
+        background: var(--surface) !important;
+        border: 1px dashed var(--border) !important;
+        border-radius: 10px !important;
+        transition: border-color .2s ease, background-color .2s ease;
+    }}
+    [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"]:hover {{
+        border-color: var(--pine) !important;
+        background: var(--sage) !important;
+    }}
+    [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button {{
+        background: var(--surface-subtle) !important;
+        color: var(--text) !important;
+        border: 1px solid var(--border) !important;
+    }}
+
+    /* Native Expanders, Inputs, Metrics, Dialogs, & Buttons */
+    [data-testid="stExpander"] {{
+        background: var(--surface) !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 11px !important;
+        transition: border-color .2s ease, background-color .2s ease;
+    }}
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary p,
+    [data-testid="stExpander"] summary svg {{
+        color: var(--text) !important;
+        transition: color .18s ease, background-color .18s ease;
+    }}
+    [data-testid="stExpander"] summary:hover {{
+        background: var(--surface-subtle) !important;
+    }}
+
+    .stButton > button,
+    .stDownloadButton > button,
+    [data-testid="stBaseButton-secondary"],
+    [data-testid="stBaseButton-primary"] {{
+        border-radius: 9px !important;
+        font-weight: 600 !important;
+        transition: transform .18s cubic-bezier(.22,1,.36,1), background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease !important;
+    }}
+    [data-testid="stBaseButton-secondary"] {{
+        background: var(--surface) !important;
+        border: 1px solid var(--border) !important;
+        color: var(--text) !important;
+    }}
+    [data-testid="stBaseButton-secondary"] p,
+    [data-testid="stBaseButton-secondary"] span {{
+        color: var(--text) !important;
+    }}
+    [data-testid="stBaseButton-secondary"]:hover {{
+        background: var(--surface-subtle) !important;
+        border-color: var(--pine) !important;
+        color: var(--pine-text) !important;
+        transform: translateY(-1px);
+    }}
+    [data-testid="stBaseButton-secondary"]:hover p {{
+        color: var(--pine-text) !important;
+    }}
+    [data-testid="stBaseButton-primary"] {{
+        background: var(--pine) !important;
+        border: 1px solid var(--pine) !important;
+        color: #ffffff !important;
+    }}
+    [data-testid="stBaseButton-primary"] p,
+    [data-testid="stBaseButton-primary"] span {{
+        color: #ffffff !important;
+    }}
+    [data-testid="stBaseButton-primary"]:hover {{
+        background: var(--pine-dark) !important;
+        border-color: var(--pine-dark) !important;
+        box-shadow: 0 6px 16px rgba(21, 128, 61, 0.25) !important;
+        transform: translateY(-1px);
+    }}
+
+    /* Number inputs, Metrics, Captions, Segmented Control */
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stMetricLabel"] p,
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li {{
+        color: var(--text);
+    }}
+    [data-testid="stCaptionContainer"] p {{
+        color: var(--muted) !important;
+    }}
+    [data-testid="stMetricValue"] {{
+        color: var(--text) !important;
+    }}
+    .stNumberInput > div > div {{
+        background: var(--surface) !important;
+        border-color: var(--border) !important;
+        border-radius: 9px !important;
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }}
+    .stNumberInput > div > div:focus-within {{
+        border-color: var(--pine) !important;
+        box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.16) !important;
+    }}
+    .stNumberInput input {{
+        color: var(--text) !important;
+        background: transparent !important;
+    }}
+    .stNumberInput button {{
+        color: var(--text) !important;
+        background: var(--surface-subtle) !important;
+        transition: background-color .18s ease;
+    }}
+    .stNumberInput button:hover {{
+        background: var(--sage) !important;
+        color: var(--pine-text) !important;
+    }}
+
+    /* Segmented control pills */
+    [data-baseweb="button-group"] button {{
+        background: var(--surface-subtle) !important;
+        color: var(--muted) !important;
+        border-color: var(--border) !important;
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease !important;
+    }}
+    [data-baseweb="button-group"] button:hover {{
+        background: var(--sage) !important;
+        color: var(--text) !important;
+    }}
+    [data-baseweb="button-group"] button[aria-checked="true"],
+    [data-baseweb="button-group"] button[aria-pressed="true"] {{
+        background: var(--pine) !important;
+        color: #ffffff !important;
+        border-color: var(--pine) !important;
+    }}
+    [data-baseweb="button-group"] button[aria-checked="true"] p,
+    [data-baseweb="button-group"] button[aria-pressed="true"] p {{
+        color: #ffffff !important;
+    }}
+
+    /* Dialog modal theming */
+    [data-testid="stDialog"] [role="dialog"] {{
+        background: var(--surface) !important;
+        color: var(--text) !important;
+        border: 1px solid var(--border) !important;
+    }}
+    [data-testid="stDialog"] [role="dialog"] * {{
+        color: var(--text);
     }}
 
     .brand-lockup {{
@@ -173,37 +360,63 @@ def inject_styles(dark_mode: bool = False) -> None:
     .sidebar-foot span {{ display: block; color: var(--pine-text); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }}
     .sidebar-foot strong {{ display: block; margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 600; word-break: break-word; }}
 
-    /* Streamlit Tabs styled as Dashboard Subtabs */
+    /* Streamlit Tabs styled as Dashboard Subtabs with high-contrast text & smooth hover */
     .stTabs [data-baseweb="tab-list"] {{
+        width: 100% !important;
         gap: 6px;
-        background: var(--surface);
-        border: 1px solid var(--border);
+        background: var(--surface) !important;
+        border: 1px solid var(--border) !important;
         border-radius: 12px;
         padding: 5px;
         box-shadow: var(--shadow);
-        margin-bottom: 12px;
+        margin-bottom: 14px;
         overflow-x: auto;
+        transition: background-color .24s ease, border-color .24s ease;
     }}
     .stTabs [data-baseweb="tab"] {{
+        flex: 1 1 0% !important;
+        justify-content: center !important;
         height: 38px;
-        border-radius: 8px;
-        padding: 0 14px;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--muted);
-        background: transparent;
+        border-radius: 8px !important;
+        padding: 0 15px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: var(--muted) !important;
+        background: transparent !important;
         border: none !important;
         white-space: nowrap;
+        transition: background-color .2s cubic-bezier(.22,1,.36,1), color .2s ease, box-shadow .2s ease !important;
+    }}
+    .stTabs [data-baseweb="tab"] p,
+    .stTabs [data-baseweb="tab"] span,
+    .stTabs [data-baseweb="tab"] div {{
+        color: var(--muted) !important;
+        transition: color .2s ease !important;
     }}
     .stTabs [data-baseweb="tab"]:hover {{
-        background: var(--surface-subtle);
-        color: var(--text);
+        background: var(--surface-subtle) !important;
+        color: var(--text) !important;
+    }}
+    .stTabs [data-baseweb="tab"]:hover p,
+    .stTabs [data-baseweb="tab"]:hover span,
+    .stTabs [data-baseweb="tab"]:hover div {{
+        color: var(--text) !important;
     }}
     .stTabs [aria-selected="true"] {{
         background: var(--pine) !important;
         color: #ffffff !important;
         font-weight: 700 !important;
-        box-shadow: 0 2px 8px rgba(21,128,61,.2);
+        box-shadow: 0 3px 10px rgba(21,128,61,.24) !important;
+    }}
+    .stTabs [aria-selected="true"] p,
+    .stTabs [aria-selected="true"] span,
+    .stTabs [aria-selected="true"] div,
+    .stTabs [aria-selected="true"]:hover p,
+    .stTabs [aria-selected="true"]:hover span {{
+        color: #ffffff !important;
+    }}
+    .stTabs [aria-selected="true"]:hover {{
+        background: var(--pine-dark) !important;
     }}
     .stTabs [data-baseweb="tab-highlight"],
     .stTabs [data-baseweb="tab-border"] {{
@@ -212,10 +425,11 @@ def inject_styles(dark_mode: bool = False) -> None:
 
     .dataset-scope {{
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-        padding: 9px 14px; margin-bottom: 14px;
+        padding: 9px 14px; margin-bottom: 4px;
         border: 1px solid var(--border); border-radius: 10px;
         background: var(--surface); color: var(--muted); font-size: 12px;
         box-shadow: var(--shadow);
+        transition: background-color .24s ease, border-color .24s ease;
     }}
     .dataset-scope strong {{ color: var(--ochre); background: var(--butter); padding: 3px 9px; border-radius: 999px; font-size: 11px; }}
 
@@ -235,6 +449,7 @@ def inject_styles(dark_mode: bool = False) -> None:
         display: inline-flex; min-height: 22px; align-items: center;
         border-radius: 999px; padding: 3px 10px; font-size: 10.5px; font-weight: 700;
         line-height: 1.2; white-space: nowrap;
+        transition: transform .18s ease, box-shadow .18s ease;
     }}
     .pill--green {{ background: var(--sage); color: var(--pine-text); }}
     .pill--yellow {{ background: var(--butter); color: var(--ochre); }}
@@ -246,11 +461,15 @@ def inject_styles(dark_mode: bool = False) -> None:
         position: relative; overflow: hidden;
         border: 1px solid var(--border); border-radius: 15px;
         background: var(--surface); padding: 17px 18px 15px;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.88), 0 10px 24px -4px rgba(21,128,61,.08), 0 2px 6px rgba(28,25,23,.04);
+        box-shadow: var(--shadow);
         margin-bottom: 12px;
-        transition: transform .18s ease, box-shadow .18s ease;
+        transition: transform .22s cubic-bezier(.22,1,.36,1), box-shadow .22s ease, border-color .22s ease, background .24s ease;
     }}
-    .kpi-card:hover {{ transform: translateY(-2px); }}
+    .kpi-card:hover {{
+        transform: translateY(-2px);
+        box-shadow: var(--hover-shadow);
+        border-color: var(--hover-border);
+    }}
     .kpi-card--green {{
         border-color: rgba(21,128,61,.26);
         background: radial-gradient(circle at 92% 12%, rgba(34,197,94,.22), transparent 52%), linear-gradient(145deg, #ecfdf3 0%, #dcfce7 52%, #bbf7d0 100%);
@@ -280,7 +499,9 @@ def inject_styles(dark_mode: bool = False) -> None:
         align-items: center; justify-content: center; border-radius: 9px;
         border: 1px solid rgba(255,255,255,.78); background: rgba(255,255,255,.82);
         box-shadow: 0 3px 10px rgba(28,25,23,.07);
+        transition: transform .2s cubic-bezier(.22,1,.36,1);
     }}
+    .kpi-card:hover .kpi-icon-badge {{ transform: scale(1.06); }}
     .kpi-icon-badge--green {{ color: var(--pine-text); }}
     .kpi-icon-badge--yellow {{ color: var(--ochre); }}
     .kpi-icon-badge--red {{ color: var(--crimson-text); }}
@@ -300,7 +521,8 @@ def inject_styles(dark_mode: bool = False) -> None:
         display: flex; flex-direction: column; gap: 14px;
         border: 1px solid rgba(21,128,61,.28); border-radius: 15px;
         padding: 18px 20px; margin: 6px 0 18px;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.78), 0 8px 22px rgba(21,128,61,.08);
+        box-shadow: var(--shadow);
+        transition: border-color .22s ease, box-shadow .22s ease;
     }}
     .business-status--green {{ background: radial-gradient(circle at 92% 14%, rgba(34,197,94,.2), transparent 50%), linear-gradient(135deg, #ecfdf3 0%, #dcfce7 55%, #d1fae5 100%); }}
     .business-status--yellow {{ border-color: rgba(202,138,4,.36); background: radial-gradient(circle at 92% 14%, rgba(234,179,8,.28), transparent 52%), linear-gradient(135deg, #fefce8 0%, #fef9c3 55%, #fef08a 100%); }}
@@ -312,12 +534,13 @@ def inject_styles(dark_mode: bool = False) -> None:
         border: 1px solid rgba(255,255,255,.68); border-radius: 11px;
         background: rgba(255,255,255,.55); padding: 12px 14px;
         display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+        transition: border-color .2s ease, background-color .2s ease;
     }}
     .bviz-top, .bviz-meta {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; }}
     .bviz-top span {{ color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }}
     .bviz-top strong {{ font-family: "Plus Jakarta Sans", sans-serif; font-size: 13.5px; font-weight: 800; color: var(--text); }}
-    .bviz-meter {{ position: relative; height: 9px; border-radius: 999px; background: rgba(28,25,23,.1); overflow: visible; }}
-    .bviz-meter-fill {{ height: 100%; border-radius: 999px; }}
+    .bviz-meter {{ position: relative; height: 9px; border-radius: 999px; background: rgba(128,128,128,.2); overflow: visible; }}
+    .bviz-meter-fill {{ height: 100%; border-radius: 999px; transition: width .35s ease; }}
     .bviz-meter-fill.is-ok {{ background: linear-gradient(90deg, #15803d, #22c55e); }}
     .bviz-meter-fill.is-warn {{ background: linear-gradient(90deg, #dc2626, #f97316); }}
     .bviz-meter-mark {{ position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 2px; background: var(--marigold); box-shadow: 0 0 0 2px rgba(255,255,255,.85); }}
@@ -342,6 +565,13 @@ def inject_styles(dark_mode: bool = False) -> None:
         display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px;
         padding: 12px 10px; border: 1px solid var(--border); border-radius: 11px;
         background: var(--surface);
+        transition: transform .2s cubic-bezier(.22,1,.36,1), border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+    }}
+    .priority-item:hover {{
+        transform: translateY(-1px);
+        border-color: var(--hover-border);
+        background: var(--hover-bg);
+        box-shadow: var(--hover-shadow);
     }}
     .priority-rank {{ display: grid; width: 28px; height: 28px; place-items: center; border-radius: 7px; font-size: 11px; font-weight: 800; }}
     .priority-rank--red {{ background: var(--crimson-bg); color: var(--crimson-text); }}
@@ -370,7 +600,7 @@ def inject_styles(dark_mode: bool = False) -> None:
     .bep-progress-top strong {{ color: var(--text); font-weight: 800; }}
     .bep-progress-target b {{ color: var(--pine-text); font-weight: 800; }}
     .bep-progress-track {{ position: relative; height: 9px; margin: 8px 0 6px; border-radius: 999px; background: var(--surface-subtle); }}
-    .bep-progress-fill {{ height: 100%; border-radius: 999px; }}
+    .bep-progress-fill {{ height: 100%; border-radius: 999px; transition: width .35s ease; }}
     .bep-progress-fill.is-ok {{ background: linear-gradient(90deg, #16a34a, #22c55e); }}
     .bep-progress-fill.is-warn {{ background: linear-gradient(90deg, #dc2626, #f97316); }}
     .bep-progress-marker {{ position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 2px; background: var(--marigold); box-shadow: 0 0 0 2px var(--surface); }}
@@ -379,6 +609,12 @@ def inject_styles(dark_mode: bool = False) -> None:
         display: flex; align-items: center; justify-content: space-between; gap: 12px;
         border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 10px 12px;
         font-size: 12px;
+        transition: transform .18s ease, border-color .18s ease, background-color .18s ease;
+    }}
+    .bep-metric-row:hover {{
+        transform: translateX(2px);
+        border-color: var(--hover-border);
+        background: var(--hover-bg);
     }}
     .bep-metric-row span {{ display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; }}
     .bep-metric-row strong {{ color: var(--text); font-weight: 800; }}
@@ -403,7 +639,9 @@ def inject_styles(dark_mode: bool = False) -> None:
         border: 1px solid rgba(220,38,38,.32); border-radius: 13px;
         background: radial-gradient(circle at 96% 15%, rgba(239,68,68,.16), transparent 46%), linear-gradient(135deg, #fff5f5 0%, #fee2e2 100%);
         padding: 14px 17px; margin-bottom: 10px;
+        transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease, border-color .2s ease;
     }}
+    .overdue-card:hover {{ transform: translateY(-2px); box-shadow: var(--hover-shadow); }}
     .overdue-card-top {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }}
     .overdue-identity {{ display: flex; align-items: center; gap: 10px; }}
     .overdue-icon {{
@@ -434,7 +672,9 @@ def inject_styles(dark_mode: bool = False) -> None:
     .matrix-note-card {{
         border: 1px solid var(--border); border-radius: 13px; background: var(--surface);
         padding: 13px 14px; font-size: 11.5px; line-height: 1.5;
+        transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease, border-color .2s ease;
     }}
+    .matrix-note-card:hover {{ transform: translateY(-2px); box-shadow: var(--hover-shadow); }}
     .matrix-note-card--red {{ border-color: rgba(220,38,38,.34); background: linear-gradient(150deg, #fff5f5 0%, #fee2e2 100%); color: #7f1d1d; }}
     .matrix-note-card--orange {{ border-color: rgba(234,88,12,.34); background: linear-gradient(150deg, #fff9f5 0%, #ffedd5 100%); color: #7c2d12; }}
     .matrix-note-card--yellow {{ border-color: rgba(202,138,4,.36); background: linear-gradient(150deg, #fefce8 0%, #fef08a 100%); color: #713f12; }}
@@ -448,11 +688,16 @@ def inject_styles(dark_mode: bool = False) -> None:
     .zone-dot--green {{ background: #15803d; }}
     .matrix-note-card p {{ margin: 0; }}
 
-    .ranking-list {{ display: flex; flex-direction: column; gap: 12px; padding: 8px 0; }}
-    .ranking-row {{ display: grid; grid-template-columns: min(42%, 170px) minmax(0, 1fr) 64px; align-items: center; gap: 10px; font-size: 12px; }}
+    .ranking-list {{ display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }}
+    .ranking-row {{
+        display: grid; grid-template-columns: min(42%, 170px) minmax(0, 1fr) 64px;
+        align-items: center; gap: 10px; font-size: 12px;
+        padding: 4px 6px; border-radius: 8px; transition: background-color .18s ease;
+    }}
+    .ranking-row:hover {{ background: var(--surface-subtle); }}
     .ranking-row > span {{ color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
     .ranking-track {{ height: 10px; border-radius: 999px; background: var(--surface-subtle); overflow: hidden; }}
-    .ranking-fill {{ display: block; height: 100%; border-radius: 999px; background: var(--pine); }}
+    .ranking-fill {{ display: block; height: 100%; border-radius: 999px; background: var(--pine); transition: width .3s ease; }}
     .ranking-fill--red {{ background: linear-gradient(90deg, #fb7185 0%, #e11d48 100%); }}
     .ranking-fill--yellow {{ background: linear-gradient(90deg, #fbbf24 0%, #d97706 100%); }}
     .ranking-fill--green {{ background: linear-gradient(90deg, #34d399 0%, #059669 100%); }}
@@ -462,6 +707,7 @@ def inject_styles(dark_mode: bool = False) -> None:
         border: 1px solid rgba(21,128,61,.26); border-radius: 14px;
         background: linear-gradient(135deg, #ffffff, var(--sage));
         padding: 18px 20px; box-shadow: var(--shadow);
+        transition: border-color .2s ease, box-shadow .2s ease;
     }}
     .sim-kpi-box strong.sim-val {{
         display: block; margin: 10px 0 8px; font-family: "Plus Jakarta Sans", sans-serif;
@@ -484,7 +730,11 @@ def inject_styles(dark_mode: bool = False) -> None:
         padding: 10px 12px; color: var(--muted); font-size: 10.5px; font-weight: 700;
         letter-spacing: .04em; text-align: left; text-transform: uppercase; white-space: nowrap;
     }}
-    .data-table td {{ border-bottom: 1px solid var(--border); padding: 10px 12px; color: var(--muted); white-space: nowrap; }}
+    .data-table td {{
+        border-bottom: 1px solid var(--border); padding: 10px 12px; color: var(--muted); white-space: nowrap;
+        transition: background-color .18s ease, color .18s ease;
+    }}
+    .data-table tbody tr:hover td {{ background: var(--hover-bg); color: var(--text); }}
     .data-table td strong {{ color: var(--text); }}
     .data-table tbody tr:last-child td {{ border-bottom: none; }}
     .text-red {{ color: var(--crimson-text) !important; font-weight: 700; }}
@@ -497,6 +747,12 @@ def inject_styles(dark_mode: bool = False) -> None:
         display: flex; align-items: center; justify-content: space-between; gap: 12px;
         border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
         padding: 9px 12px; font-size: 12.5px;
+        transition: transform .18s ease, border-color .18s ease, background-color .18s ease;
+    }}
+    .donut-legend-row:hover {{
+        transform: translateX(2px);
+        border-color: var(--hover-border);
+        background: var(--hover-bg);
     }}
     .donut-legend-left {{ display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); }}
     .donut-legend-right {{ display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }}
