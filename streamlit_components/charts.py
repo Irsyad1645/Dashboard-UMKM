@@ -15,7 +15,7 @@ def _style_chart(chart: alt.Chart, dark_mode: bool, height: int = 280) -> alt.Ch
     grid_color = "#2a3831" if dark_mode else "#e7e5df"
     title_color = "#f3f4f6" if dark_mode else "#1c1917"
     return (
-        chart.properties(height=height)
+        chart.properties(width="container", height=height)
         .configure(background="transparent")
         .configure_view(strokeWidth=0)
         .configure_axis(
@@ -311,6 +311,9 @@ def build_simulation_projection_chart(
     dark_mode: bool = False,
 ) -> alt.Chart:
     rows = []
+    if len(months) == 1:
+        rows.append({"Bulan": "Awal", "Skenario": "Target", "Kumulatif": 0, "Fmt": format_rupiah(0)})
+        rows.append({"Bulan": "Awal", "Skenario": "Skenario awal", "Kumulatif": 0, "Fmt": format_rupiah(0)})
     for idx, month in enumerate(months, start=1):
         sim_val = round(monthly_profit * idx)
         base_val = round(baseline_monthly_profit * idx)
