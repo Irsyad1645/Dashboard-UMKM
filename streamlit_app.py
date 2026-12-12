@@ -45,6 +45,8 @@ with st.sidebar:
     </div>
     """)
 
+    dark_mode = st.toggle("Mode Gelap", key="dark_mode")
+
     with st.expander("Sumber Data", expanded=True):
         st.download_button(
             "Download Template Excel",
@@ -113,7 +115,7 @@ with st.sidebar:
     </div>
     """)
 
-inject_styles()
+inject_styles(dark_mode=dark_mode)
 
 top_left, top_right = st.columns([18, 1], vertical_alignment="center")
 with top_right:
@@ -151,16 +153,16 @@ with top_left:
 tab_objs = st.tabs([t["label"] for t in TABS])
 
 with tab_objs[0]:
-    render_summary_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months)
+    render_summary_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months, dark_mode)
 
 with tab_objs[1]:
-    render_bep_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months)
+    render_bep_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months, dark_mode)
 
 with tab_objs[2]:
-    render_risk_tab(payload)
+    render_risk_tab(payload, dark_mode)
 
 with tab_objs[3]:
-    render_target_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months)
+    render_target_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months, dark_mode)
 
 with tab_objs[4]:
-    render_data_tab(payload)
+    render_data_tab(payload, dark_mode)
