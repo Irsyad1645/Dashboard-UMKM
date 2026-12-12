@@ -554,51 +554,67 @@ def inject_styles(dark_mode: bool = False) -> None:
     /* Streamlit Tabs styled as Dashboard Subtabs with high-contrast text & smooth hover */
     .stTabs [data-baseweb="tab-list"] {{
         width: 100% !important;
-        gap: 6px;
+        gap: 8px !important;
         background: var(--surface) !important;
-        border: 1px solid var(--border) !important;
-        border-radius: 12px;
-        padding: 5px;
+        border: none !important;
+        border-radius: 16px !important;
+        padding: 6px 8px !important;
         box-shadow: var(--shadow);
         margin-bottom: 14px;
         overflow-x: auto;
-        transition: background-color .24s ease, border-color .24s ease;
+        transition: background-color .24s ease;
     }}
+    .stTabs [data-baseweb="tab-list"] button[role="tab"],
     .stTabs [data-baseweb="tab"] {{
         flex: 1 1 0% !important;
         justify-content: center !important;
-        height: 38px;
-        border-radius: 8px !important;
-        padding: 0 15px !important;
+        align-items: center !important;
+        min-height: 40px !important;
+        height: auto !important;
+        border-radius: 20% !important;
+        padding: 8px 20px !important;
+        margin: 2px 3px !important;
         font-size: 13px !important;
         font-weight: 600 !important;
         color: var(--muted) !important;
         background: transparent !important;
         border: none !important;
+        border-bottom: none !important;
         white-space: nowrap;
-        transition: background-color .2s cubic-bezier(.22,1,.36,1), color .2s ease, box-shadow .2s ease !important;
+        transition: transform .22s cubic-bezier(.22,1,.36,1), background-color .22s ease, color .22s ease, box-shadow .22s ease !important;
     }}
+    .stTabs [data-baseweb="tab-list"] button[role="tab"] p,
+    .stTabs [data-baseweb="tab-list"] button[role="tab"] span,
     .stTabs [data-baseweb="tab"] p,
     .stTabs [data-baseweb="tab"] span,
     .stTabs [data-baseweb="tab"] div {{
+        margin: 0 6px !important;
         color: var(--muted) !important;
-        transition: color .2s ease !important;
+        transition: color .22s ease !important;
     }}
+    .stTabs [data-baseweb="tab-list"] button[role="tab"]:hover,
     .stTabs [data-baseweb="tab"]:hover {{
-        background: var(--surface-subtle) !important;
-        color: var(--text) !important;
+        background: var(--sage) !important;
+        color: var(--pine-text) !important;
+        transform: translateY(-1px);
     }}
+    .stTabs [data-baseweb="tab-list"] button[role="tab"]:hover p,
+    .stTabs [data-baseweb="tab-list"] button[role="tab"]:hover span,
     .stTabs [data-baseweb="tab"]:hover p,
     .stTabs [data-baseweb="tab"]:hover span,
     .stTabs [data-baseweb="tab"]:hover div {{
-        color: var(--text) !important;
+        color: var(--pine-text) !important;
     }}
+    .stTabs [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"],
     .stTabs [aria-selected="true"] {{
         background: var(--pine) !important;
         color: #ffffff !important;
         font-weight: 700 !important;
-        box-shadow: 0 3px 10px rgba(21,128,61,.24) !important;
+        border-radius: 20% !important;
+        box-shadow: 0 4px 12px rgba(21,128,61,.24) !important;
     }}
+    .stTabs [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"] p,
+    .stTabs [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"] span,
     .stTabs [aria-selected="true"] p,
     .stTabs [aria-selected="true"] span,
     .stTabs [aria-selected="true"] div,
@@ -606,12 +622,16 @@ def inject_styles(dark_mode: bool = False) -> None:
     .stTabs [aria-selected="true"]:hover span {{
         color: #ffffff !important;
     }}
+    .stTabs [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"]:hover,
     .stTabs [aria-selected="true"]:hover {{
         background: var(--pine-dark) !important;
+        transform: translateY(-1px);
     }}
     .stTabs [data-baseweb="tab-highlight"],
     .stTabs [data-baseweb="tab-border"] {{
         display: none !important;
+        height: 0 !important;
+        background: transparent !important;
     }}
 
     .dataset-scope {{
