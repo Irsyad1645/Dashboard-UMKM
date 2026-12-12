@@ -419,14 +419,117 @@ def inject_styles(dark_mode: bool = False) -> None:
         outline: none !important;
     }}
 
-    /* Dialog modal theming */
+    /* Dialog modal theming & Owner Guide cards */
     [data-testid="stDialog"] [role="dialog"] {{
         background: var(--surface) !important;
         color: var(--text) !important;
-        border: 1px solid var(--border) !important;
+        border: none !important;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22) !important;
     }}
     [data-testid="stDialog"] [role="dialog"] * {{
         color: var(--text);
+    }}
+    [data-testid="stMarkdownContainer"] code,
+    [data-testid="stDialog"] code {{
+        background: var(--sage) !important;
+        color: var(--pine-text) !important;
+        padding: 2px 6px !important;
+        border-radius: 5px !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+    }}
+    .guide-intro {{
+        margin: 0 0 14px;
+        color: var(--muted) !important;
+        font-size: 13px;
+        line-height: 1.6;
+    }}
+    .guide-subhead {{
+        margin: 14px 0 10px;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--text) !important;
+    }}
+    .guide-tab-grid {{
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+    }}
+    .guide-tab-card {{
+        display: grid;
+        grid-template-columns: 30px 1fr;
+        gap: 11px;
+        align-items: start;
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        background: var(--surface-subtle);
+        padding: 12px 13px;
+        transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+    }}
+    .guide-tab-card:hover {{
+        border-color: var(--hover-border);
+        background: var(--sage);
+        transform: translateY(-1px);
+    }}
+    .guide-tab-num {{
+        display: grid;
+        width: 28px;
+        height: 28px;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--pine);
+        color: #ffffff !important;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 12px;
+        font-weight: 800;
+    }}
+    .guide-tab-card strong {{
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text) !important;
+    }}
+    .guide-tab-card small {{
+        display: block;
+        margin-top: 3px;
+        font-size: 11.5px;
+        line-height: 1.45;
+        color: var(--muted) !important;
+    }}
+    .guide-glossary-grid {{
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 9px;
+    }}
+    .guide-glossary-card {{
+        border: 1px solid rgba(202, 138, 4, 0.28);
+        border-radius: 10px;
+        background: var(--butter);
+        padding: 11px 12px;
+    }}
+    .guide-glossary-card strong {{
+        display: block;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--ochre) !important;
+    }}
+    .guide-glossary-card span {{
+        display: block;
+        margin-top: 4px;
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--ochre) !important;
+    }}
+    @media (max-width: 720px) {{
+        .guide-tab-grid, .guide-glossary-grid {{ grid-template-columns: 1fr; }}
+    }}
+
+    /* Hide stray anchor link icon next to custom section titles */
+    .section-title a,
+    [data-testid="stHeaderActionElements"] {{
+        display: none !important;
     }}
 
     .brand-lockup {{
