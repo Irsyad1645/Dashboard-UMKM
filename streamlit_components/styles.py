@@ -434,7 +434,7 @@ def inject_styles(dark_mode: bool = False) -> None:
         background: var(--sage) !important;
         color: var(--pine-text) !important;
         padding: 2px 6px !important;
-        border-radius: 5px !important;
+        border-radius: 10px !important;
         font-size: 11.5px !important;
         font-weight: 700 !important;
     }}
