@@ -47,7 +47,7 @@ with st.sidebar:
 
     dark_mode = st.toggle("Mode Gelap", key="dark_mode")
 
-    with st.expander("Sumber Data", expanded=True):
+    with st.expander("Sumber Data", expanded=True, icon=":material/database:"):
         st.download_button(
             "Download Template Excel",
             data=get_template_bytes(),
