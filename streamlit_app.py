@@ -45,8 +45,6 @@ with st.sidebar:
     </div>
     """)
 
-    dark_mode = st.toggle("Mode Gelap", key="dark_mode")
-
     with st.expander("Sumber Data", expanded=True):
         st.download_button(
             "Download Template Excel",
@@ -77,6 +75,12 @@ with st.sidebar:
                     st.toast(f"File {uploaded.name} berhasil dimuat ({len(parsed_df)} baris).", icon="✅")
                 except Exception as exc:
                     st.session_state["upload_error"] = str(exc)
+        elif st.session_state.get("uploaded_df") is not None:
+            st.session_state["uploaded_df"] = None
+            st.session_state["uploaded_name"] = None
+            st.session_state["upload_signature"] = None
+            st.session_state["upload_error"] = None
+            reset_simulation_overrides()
 
         if st.session_state.get("upload_error"):
             st.error(st.session_state["upload_error"])
@@ -84,7 +88,6 @@ with st.sidebar:
         st.checkbox(
             "Gunakan Dataset Utama",
             key="use_default_dataset",
-            disabled=st.session_state.get("uploaded_df") is None,
             on_change=reset_simulation_overrides,
         )
         st.checkbox(
@@ -101,7 +104,7 @@ with st.sidebar:
     active_name_preview = (
         st.session_state["uploaded_name"]
         if (not st.session_state.get("use_default_dataset", True) and st.session_state.get("uploaded_name"))
-        else "Data_Transaksi_YusufTech_300_Updated.xlsx"
+        else ("Belum ada file diunggah" if not st.session_state.get("use_default_dataset", True) else "Data_Transaksi_YusufTech_300_Updated.xlsx")
     )
     render_html(f"""
     <div class="sidebar-foot">
@@ -110,7 +113,7 @@ with st.sidebar:
     </div>
     """)
 
-inject_styles(dark_mode=dark_mode)
+inject_styles()
 
 top_left, top_right = st.columns([18, 1], vertical_alignment="center")
 with top_right:
@@ -122,6 +125,11 @@ params = build_params_from_state()
 try:
     df, source_name = resolve_active_dataframe()
     payload = compute_payload(df, source_name, params)
+except ValueError as exc:
+    with top_left:
+        render_html('<div class="dataset-scope"><span>Menunggu sumber data transaksi</span></div>')
+    st.info(str(exc))
+    st.stop()
 except Exception as exc:
     with top_left:
         render_html('<div class="dataset-scope"><span>Gagal memuat data transaksi</span></div>')
@@ -143,16 +151,16 @@ with top_left:
 tab_objs = st.tabs([t["label"] for t in TABS])
 
 with tab_objs[0]:
-    render_summary_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months, dark_mode)
+    render_summary_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months)
 
 with tab_objs[1]:
-    render_bep_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months, dark_mode)
+    render_bep_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months)
 
 with tab_objs[2]:
-    render_risk_tab(payload, dark_mode)
+    render_risk_tab(payload)
 
 with tab_objs[3]:
-    render_target_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months, dark_mode)
+    render_target_tab(payload, params.isp_cost, params.hosting_price, params.forecast_months)
 
 with tab_objs[4]:
-    render_data_tab(payload, dark_mode)
+    render_data_tab(payload)
