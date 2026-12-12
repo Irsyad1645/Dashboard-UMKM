@@ -142,6 +142,7 @@ def resolve_active_dataframe() -> tuple[pd.DataFrame, str]:
 
 def init_session_state() -> None:
     defaults = {
+        "dark_mode": False,
         "use_default_dataset": True,
         "uploaded_df": None,
         "uploaded_name": None,
@@ -175,6 +176,8 @@ def reset_simulation_overrides() -> None:
     st.session_state["sim_domains"] = None
     st.session_state["sim_domain_price"] = None
     st.session_state["sim_domains_user_set"] = False
+    for widget_key in ("w_web_num", "w_web_slider", "w_dom_num", "w_dom_slider", "w_dom_price"):
+        st.session_state.pop(widget_key, None)
 
 
 def build_params_from_state() -> DashboardParams:
