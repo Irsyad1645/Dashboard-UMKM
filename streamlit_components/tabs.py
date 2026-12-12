@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from streamlit_components.charts import (
     build_bep_chart,
     build_delay_histogram_chart,
     build_monthly_bars_chart,
     build_prediction_validation_chart,
-    build_risk_matrix_chart,
-    build_segment_donut_chart,
+    build_risk_matrix_html,
+    build_segment_donut_html,
     build_simulation_projection_chart,
 )
 from streamlit_components.state import (
@@ -37,25 +38,36 @@ from streamlit_components.styles import (
 
 @st.dialog("Cara membaca dashboard YusufTech Cloud", width="large")
 def show_owner_guide() -> None:
-    st.caption("Panduan cepat & kamus owner")
-    st.write(
-        "Pantau kesehatan keuangan, proyeksi untung-rugi, dan risiko pelanggan "
-        "tanpa harus membaca rumus statistik."
+    tab_cards = "".join(
+        f'<div class="guide-tab-card">'
+        f'<span class="guide-tab-num">{idx + 1}</span>'
+        f'<div><strong>{esc(tab["label"])}</strong><small>{esc(tab["description"])}</small></div>'
+        f"</div>"
+        for idx, tab in enumerate(TABS)
     )
-    st.subheader("Peta 5 tab yang tersedia")
-    cols = st.columns(2)
-    for idx, tab in enumerate(TABS):
-        with cols[idx % 2]:
-            st.markdown(f"**{idx + 1}. {tab['label']}**")
-            st.caption(tab["description"])
-    st.divider()
-    st.markdown(
-        "- **Batas periode default**: akhir bulan terakhir yang sudah selesai (WIB). "
-        "Aktifkan **Sertakan bulan berjalan** di sidebar untuk membaca transaksi hingga hari ini.\n"
-        "- **Keuangan hanya lunas**: menyaring transaksi berstatus `Paid` pada laporan keuangan, "
-        "sementara tagihan jatuh tempo & skor risiko tetap memantau seluruh status.\n"
-        "- **Skor Telat & Churn (0–100)**: indikator prioritas tindak lanjut dengan ambang **55**."
-    )
+    render_html(f"""
+    <span class="section-eyebrow">Panduan cepat &amp; kamus owner</span>
+    <p class="guide-intro">
+        Pantau kesehatan keuangan, proyeksi untung-rugi, dan risiko pelanggan tanpa harus membaca rumus statistik.
+    </p>
+    <div class="guide-subhead">Peta 5 tab yang tersedia</div>
+    <div class="guide-tab-grid">{tab_cards}</div>
+    <div class="guide-subhead">Aturan &amp; istilah penting</div>
+    <div class="guide-glossary-grid">
+        <div class="guide-glossary-card">
+            <strong>Batas periode default</strong>
+            <span>Akhir bulan terakhir yang sudah selesai (WIB). Aktifkan <em>Sertakan bulan berjalan</em> di sidebar untuk membaca transaksi hingga hari ini.</span>
+        </div>
+        <div class="guide-glossary-card">
+            <strong>Keuangan hanya lunas</strong>
+            <span>Menyaring transaksi berstatus <em>Paid</em> pada laporan keuangan, sementara tagihan jatuh tempo &amp; skor risiko tetap memantau seluruh status.</span>
+        </div>
+        <div class="guide-glossary-card">
+            <strong>Skor Telat &amp; Churn (0–100)</strong>
+            <span>Indikator prioritas tindak lanjut dengan ambang <strong>55</strong>. Tanpa riwayat tagihan, skor awal bernilai 0.</span>
+        </div>
+    </div>
+    """)
 
 
 def render_summary_tab(data: dict, isp_cost: int, hosting_price: int, forecast_months: int, dark_mode: bool) -> None:
@@ -403,10 +415,14 @@ def render_risk_tab(data: dict, dark_mode: bool) -> None:
         else [pt for pt in risk["matrix"] if get_segment(pt["segment"])["label"] == seg_choice]
     )
 
-    st.altair_chart(build_risk_matrix_chart(filtered_matrix, show_labels=show_labels, dark_mode=dark_mode), width="stretch")
+    components.html(
+        build_risk_matrix_html(filtered_matrix, show_labels=show_labels, dark_mode=dark_mode),
+        height=430,
+        scrolling=False,
+    )
     st.caption(
         "Besar titik mencerminkan jumlah website aktif per klien. Garis putus-putus merah menandai ambang risiko 55. "
-        "Gunakan scroll/drag pada grafik untuk zoom & geser."
+        "Scroll/klik + untuk memperbesar (maks. rentang 15 unit, tanpa keluar area 0–100) dan drag untuk geser."
     )
     render_matrix_insights(filtered_matrix)
 
@@ -720,23 +736,7 @@ def render_data_tab(data: dict, dark_mode: bool) -> None:
     left, right = st.columns(2, gap="medium")
     with left:
         render_section_head("Segmentasi", "Proporsi Pemasukan per Segmen Pelanggan")
-        c_chart, c_leg = st.columns([1, 1.05], vertical_alignment="center")
-        with c_chart:
-            st.altair_chart(build_segment_donut_chart(segments, dark_mode), width="stretch")
-        with c_leg:
-            rows = []
-            for seg in segments:
-                col = get_segment(seg["label"])["color"]
-                rows.append(f"""
-                <div class="donut-legend-row">
-                    <span class="donut-legend-left"><i class="dot" style="background:{esc(col)}"></i>{esc(seg['label'])}</span>
-                    <span class="donut-legend-right"><small>{esc(format_compact_rp(seg['amount']))}</small><strong>{seg['pct']}%</strong></span>
-                </div>
-                """)
-            render_html(
-                f'<div style="margin-bottom:8px;font-size:12px;color:var(--muted);">Total Income: <strong style="color:var(--text);">{esc(format_compact_rp(total_income))}</strong> ({len(segments)} segmen)</div>'
-                f'<div class="donut-legend-list">{"".join(rows)}</div>'
-            )
+        components.html(build_segment_donut_html(segments, dark_mode), height=245, scrolling=False)
 
     with right:
         render_section_head("Kontribusi omzet", "Top Pelanggan Berdasarkan Pemasukan")
