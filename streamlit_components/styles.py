@@ -434,7 +434,7 @@ def inject_styles(dark_mode: bool = False) -> None:
         background: var(--sage) !important;
         color: var(--pine-text) !important;
         padding: 2px 6px !important;
-        border-radius: 10px !important;
+        border-radius: 5px !important;
         font-size: 11.5px !important;
         font-weight: 700 !important;
     }}
@@ -552,7 +552,8 @@ def inject_styles(dark_mode: bool = False) -> None:
     .sidebar-foot strong {{ display: block; margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 600; word-break: break-word; }}
 
     /* Streamlit Tabs styled as Dashboard Subtabs with high-contrast text & smooth hover */
-    .stTabs [data-baseweb="tab-list"] {{
+    .stTabs [data-baseweb="tab-list"],
+    [data-testid="stTabs"] [data-baseweb="tab-list"] {{
         width: 100% !important;
         gap: 8px !important;
         background: var(--surface) !important;
@@ -565,14 +566,16 @@ def inject_styles(dark_mode: bool = False) -> None:
         transition: background-color .24s ease;
     }}
     .stTabs [data-baseweb="tab-list"] button[role="tab"],
+    [data-testid="stTabs"] [data-baseweb="tab-list"] button[role="tab"],
     .stTabs [data-baseweb="tab"] {{
-        flex: 1 1 0% !important;
+        flex: 1 0 auto !important;
         justify-content: center !important;
         align-items: center !important;
         min-height: 40px !important;
         height: auto !important;
+        width: auto !important;
         border-radius: 20% !important;
-        padding: 8px 20px !important;
+        padding: 9px 26px !important;
         margin: 2px 3px !important;
         font-size: 13px !important;
         font-weight: 600 !important;
@@ -580,19 +583,25 @@ def inject_styles(dark_mode: bool = False) -> None:
         background: transparent !important;
         border: none !important;
         border-bottom: none !important;
-        white-space: nowrap;
+        white-space: nowrap !important;
+        overflow: visible !important;
         transition: transform .22s cubic-bezier(.22,1,.36,1), background-color .22s ease, color .22s ease, box-shadow .22s ease !important;
     }}
     .stTabs [data-baseweb="tab-list"] button[role="tab"] p,
     .stTabs [data-baseweb="tab-list"] button[role="tab"] span,
+    [data-testid="stTabs"] button[role="tab"] p,
     .stTabs [data-baseweb="tab"] p,
     .stTabs [data-baseweb="tab"] span,
     .stTabs [data-baseweb="tab"] div {{
-        margin: 0 6px !important;
+        margin: 0 4px !important;
         color: var(--muted) !important;
+        white-space: nowrap !important;
+        overflow: visible !important;
+        text-overflow: unset !important;
         transition: color .22s ease !important;
     }}
     .stTabs [data-baseweb="tab-list"] button[role="tab"]:hover,
+    [data-testid="stTabs"] button[role="tab"]:hover,
     .stTabs [data-baseweb="tab"]:hover {{
         background: var(--sage) !important;
         color: var(--pine-text) !important;
@@ -600,12 +609,14 @@ def inject_styles(dark_mode: bool = False) -> None:
     }}
     .stTabs [data-baseweb="tab-list"] button[role="tab"]:hover p,
     .stTabs [data-baseweb="tab-list"] button[role="tab"]:hover span,
+    [data-testid="stTabs"] button[role="tab"]:hover p,
     .stTabs [data-baseweb="tab"]:hover p,
     .stTabs [data-baseweb="tab"]:hover span,
     .stTabs [data-baseweb="tab"]:hover div {{
         color: var(--pine-text) !important;
     }}
     .stTabs [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"],
+    [data-testid="stTabs"] button[role="tab"][aria-selected="true"],
     .stTabs [aria-selected="true"] {{
         background: var(--pine) !important;
         color: #ffffff !important;
@@ -615,6 +626,7 @@ def inject_styles(dark_mode: bool = False) -> None:
     }}
     .stTabs [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"] p,
     .stTabs [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"] span,
+    [data-testid="stTabs"] button[role="tab"][aria-selected="true"] p,
     .stTabs [aria-selected="true"] p,
     .stTabs [aria-selected="true"] span,
     .stTabs [aria-selected="true"] div,
@@ -623,13 +635,18 @@ def inject_styles(dark_mode: bool = False) -> None:
         color: #ffffff !important;
     }}
     .stTabs [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"]:hover,
+    [data-testid="stTabs"] button[role="tab"][aria-selected="true"]:hover,
     .stTabs [aria-selected="true"]:hover {{
         background: var(--pine-dark) !important;
         transform: translateY(-1px);
     }}
+    div[data-baseweb="tab-highlight"],
+    div[data-baseweb="tab-border"],
     .stTabs [data-baseweb="tab-highlight"],
     .stTabs [data-baseweb="tab-border"] {{
         display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
         height: 0 !important;
         background: transparent !important;
     }}
