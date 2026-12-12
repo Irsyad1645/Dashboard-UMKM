@@ -213,21 +213,42 @@ def inject_styles(dark_mode: bool = False) -> None:
         border: 1px solid var(--border) !important;
     }}
 
-    /* Native Expanders, Inputs, Metrics, Dialogs, & Buttons */
+    /* Native Expanders, Inputs, Metrics, Dialogs, & Buttons (borderless clean look) */
     [data-testid="stExpander"] {{
         background: var(--surface) !important;
-        border: 1px solid var(--border) !important;
+        border: none !important;
         border-radius: 11px !important;
-        transition: border-color .2s ease, background-color .2s ease;
+        transition: background-color .2s ease;
     }}
-    [data-testid="stExpander"] summary,
-    [data-testid="stExpander"] summary p,
-    [data-testid="stExpander"] summary svg {{
-        color: var(--text) !important;
-        transition: color .18s ease, background-color .18s ease;
+    [data-testid="stExpander"] details {{
+        background: var(--surface) !important;
+        border: none !important;
+        border-radius: 11px !important;
     }}
-    [data-testid="stExpander"] summary:hover {{
+    [data-testid="stExpander"] details > summary,
+    [data-testid="stExpander"] details > summary:focus,
+    [data-testid="stExpander"] details > summary:active,
+    [data-testid="stSidebar"] [data-testid="stExpander"] details > summary {{
         background: var(--surface-subtle) !important;
+        color: var(--text) !important;
+        border: none !important;
+        border-radius: 10px !important;
+        transition: color .18s ease, background-color .18s ease !important;
+    }}
+    [data-testid="stExpander"] details > summary p,
+    [data-testid="stExpander"] details > summary span,
+    [data-testid="stExpander"] details > summary svg {{
+        color: var(--text) !important;
+        fill: currentColor;
+    }}
+    [data-testid="stExpander"] details > summary:hover {{
+        background: var(--sage) !important;
+        color: var(--pine-text) !important;
+    }}
+    [data-testid="stExpanderDetails"] {{
+        background: var(--surface) !important;
+        color: var(--text) !important;
+        border: none !important;
     }}
 
     .stButton > button,
@@ -333,26 +354,69 @@ def inject_styles(dark_mode: bool = False) -> None:
         color: var(--pine-text) !important;
     }}
 
-    /* Segmented control pills */
-    [data-baseweb="button-group"] button {{
+    /* Segmented control pills (Streamlit 1.56 stBaseButton-segmented_control) */
+    [data-baseweb="button-group"],
+    [data-testid="stButtonGroup"] {{
         background: var(--surface-subtle) !important;
+        border: none !important;
+        border-radius: 10px !important;
+        padding: 3px !important;
+        gap: 4px !important;
+    }}
+    [data-baseweb="button-group"] button,
+    [data-testid="stBaseButton-segmented_control"] {{
+        background: transparent !important;
         color: var(--muted) !important;
-        border-color: var(--border) !important;
-        transition: background-color .18s ease, color .18s ease, border-color .18s ease !important;
+        border: none !important;
+        border-radius: 7px !important;
+        box-shadow: none !important;
+        transition: background-color .18s ease, color .18s ease !important;
     }}
-    [data-baseweb="button-group"] button:hover {{
+    [data-baseweb="button-group"] button p,
+    [data-baseweb="button-group"] button span,
+    [data-testid="stBaseButton-segmented_control"] p,
+    [data-testid="stBaseButton-segmented_control"] span {{
+        color: var(--muted) !important;
+        font-weight: 600 !important;
+    }}
+    [data-baseweb="button-group"] button:hover,
+    [data-testid="stBaseButton-segmented_control"]:hover {{
         background: var(--sage) !important;
-        color: var(--text) !important;
+        color: var(--pine-text) !important;
     }}
+    [data-baseweb="button-group"] button:hover p,
+    [data-testid="stBaseButton-segmented_control"]:hover p {{
+        color: var(--pine-text) !important;
+    }}
+    [data-testid="stBaseButton-segmented_controlActive"],
     [data-baseweb="button-group"] button[aria-checked="true"],
     [data-baseweb="button-group"] button[aria-pressed="true"] {{
         background: var(--pine) !important;
         color: #ffffff !important;
-        border-color: var(--pine) !important;
+        border: none !important;
+        border-radius: 7px !important;
+        box-shadow: 0 2px 8px rgba(21, 128, 61, 0.22) !important;
     }}
+    [data-testid="stBaseButton-segmented_controlActive"] p,
+    [data-testid="stBaseButton-segmented_controlActive"] span,
+    [data-testid="stBaseButton-segmented_controlActive"]:hover p,
     [data-baseweb="button-group"] button[aria-checked="true"] p,
     [data-baseweb="button-group"] button[aria-pressed="true"] p {{
         color: #ffffff !important;
+        font-weight: 700 !important;
+    }}
+
+    /* Clean checkbox accent in sidebar */
+    [data-testid="stCheckbox"] input:checked + div,
+    [data-baseweb="checkbox"] [aria-checked="true"] {{
+        background-color: var(--pine) !important;
+        border-color: var(--pine) !important;
+    }}
+
+    /* Borderless iframes & table wrappers */
+    iframe, [data-testid="stHtml"] {{
+        border: none !important;
+        outline: none !important;
     }}
 
     /* Dialog modal theming */
@@ -747,7 +811,7 @@ def inject_styles(dark_mode: bool = False) -> None:
     }}
     .context-strip--red {{ border-color: rgba(220,38,38,.28); background: #fff5f5; color: var(--crimson-text); }}
 
-    .data-table-wrap {{ overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 4px 10px; }}
+    .data-table-wrap {{ overflow-x: auto; border: none; border-radius: 12px; background: var(--surface); padding: 4px 10px; }}
     .data-table {{ width: 100%; border-collapse: separate; border-spacing: 0 4px; font-size: 12.5px; }}
     .data-table th {{
         border-bottom: 1px solid var(--border); background: var(--surface-subtle);
