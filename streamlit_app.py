@@ -26,7 +26,7 @@ from streamlit_components.tabs import (
 )
 
 st.set_page_config(
-    page_title="YusufTech Cloud — Financial & Risk Suite",
+    page_title="Dashboard",
     page_icon="🌿",
     layout="wide",
     initial_sidebar_state="expanded",
