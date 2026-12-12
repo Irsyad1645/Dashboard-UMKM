@@ -129,8 +129,10 @@ def resolve_active_dataframe() -> tuple[pd.DataFrame, str]:
     uploaded_df = st.session_state.get("uploaded_df")
     uploaded_name = st.session_state.get("uploaded_name")
 
-    if not use_default and uploaded_df is not None and uploaded_name:
-        return uploaded_df, uploaded_name
+    if not use_default:
+        if uploaded_df is not None and uploaded_name:
+            return uploaded_df, uploaded_name
+        raise ValueError("Belum ada file transaksi yang diunggah. Upload file .xlsx atau .csv di sidebar, atau centang kembali Gunakan Dataset Utama.")
 
     if not DEFAULT_DATASET.exists():
         raise FileNotFoundError("File dataset utama tidak ditemukan.")
@@ -140,7 +142,6 @@ def resolve_active_dataframe() -> tuple[pd.DataFrame, str]:
 
 def init_session_state() -> None:
     defaults = {
-        "dark_mode": False,
         "use_default_dataset": True,
         "uploaded_df": None,
         "uploaded_name": None,
