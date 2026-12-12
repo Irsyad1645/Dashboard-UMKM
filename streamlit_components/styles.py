@@ -413,10 +413,15 @@ def inject_styles(dark_mode: bool = False) -> None:
         border-color: var(--pine) !important;
     }}
 
-    /* Borderless iframes & table wrappers */
+    /* Borderless iframes, Vega charts in tabs, & table wrappers */
     iframe, [data-testid="stHtml"] {{
         border: none !important;
         outline: none !important;
+    }}
+    [data-testid="stVegaLiteChart"],
+    [data-testid="stVegaLiteChart"] > div,
+    .vega-embed {{
+        width: 100% !important;
     }}
 
     /* Dialog modal theming & Owner Guide cards */
