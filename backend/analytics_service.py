@@ -94,11 +94,13 @@ def _predict_pair(model_name, income_hist, expense_hist, horizon=1):
 def _select_model(income, expense, net, step):
     """Select the lowest-MSE strategy strictly from pre-`step` walk-forward errors."""
     pool = ["damped_hybrid", "mean_hybrid"]
+    if step >= 6:
+        pool.append("seasonal_inc_ewm_exp")
     if step >= 8:
-        pool.extend(["seasonal_inc_ewm_exp", "seasonal_hybrid"])
+        pool.append("seasonal_hybrid")
     val_start = max(3, step - 6)
     if step <= val_start:
-        return "damped_hybrid"
+        return "mean_hybrid"
     losses = {}
     for candidate in pool:
         sq_errors = []
@@ -109,14 +111,16 @@ def _select_model(income, expense, net, step):
     return min(losses, key=losses.get)
 
 
-def forecast(monthly, horizon):
+def forecast(monthly, horizon, open_last=False):
     """Adaptive Hybrid forecast selected causally via walk-forward validation."""
     income = monthly.income.to_numpy(dtype=float)
     expenses = monthly.expense.to_numpy(dtype=float)
     net = income - expenses
     n = len(net)
-    baseline = _trend(net, range(n, n + horizon))
-    start = max(3, n - 6)
+    # Exclude an incomplete open month from fitting and scoring so partial cashflow does not skew R² or projections.
+    eval_n = n - 1 if (open_last and n >= 4) else n
+    baseline = _trend(net[:eval_n], range(n, n + horizon))
+    start = max(3, eval_n - 6)
 
     hist_income = np.zeros(n, dtype=float)
     hist_hybrid = np.zeros(n, dtype=float)
@@ -134,20 +138,23 @@ def forecast(monthly, horizon):
         hist_income[i] = pi
         hist_hybrid[i] = pi - pe
 
-    final_model = _select_model(income, expenses, net, n) if n >= 3 else "mean_hybrid"
-    fut_income, fut_expense = _predict_pair(final_model, income, expenses, horizon=horizon)
+    final_model = _select_model(income[:eval_n], expenses[:eval_n], net[:eval_n], eval_n) if eval_n >= 3 else "mean_hybrid"
+    step_offset = 1 if (open_last and n >= 4) else 0
+    fut_income, fut_expense = _predict_pair(final_model, income[:eval_n], expenses[:eval_n], horizon=horizon + step_offset)
+    fut_income = fut_income[step_offset:]
+    fut_expense = fut_expense[step_offset:]
     fut_hybrid = fut_income - fut_expense
 
     pred_income = np.r_[hist_income, fut_income]
     hybrid = np.r_[hist_hybrid, fut_hybrid]
 
-    test_actual = net[start:]
-    test_pred = hist_hybrid[start:n]
+    test_actual = net[start:eval_n]
+    test_pred = hist_hybrid[start:eval_n]
     error = test_actual - test_pred
-    naive_pred = net[start - 1 : n - 1] if n > start else np.array([], dtype=float)
-    train_end = min(n, start)
+    naive_pred = net[start - 1 : eval_n - 1] if eval_n > start else np.array([], dtype=float)
+    train_end = min(eval_n, start)
     metrics = {
-        "r2": _r2(net[1:train_end], hist_hybrid[1:train_end]) if train_end > 2 else None,
+        "r2": _r2(net[1:train_end], hist_hybrid[1:train_end]) if train_end > 4 else None,
         "test_r2": _r2(test_actual, test_pred) if len(test_pred) else None,
         "naive_r2": _r2(test_actual, naive_pred) if len(naive_pred) else None,
         "test_months": len(test_pred),
