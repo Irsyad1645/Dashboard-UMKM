@@ -423,7 +423,8 @@ def compute_dashboard_from_df(df: pd.DataFrame, source_name: str, params: Any, *
     avg_cost = round(float(recent.expense.mean()))
     bep_isp = params.isp_cost / params.hosting_price
     bep_cost = math.ceil(avg_cost / params.hosting_price)
-    bep, baseline = forecast(monthly, params.forecast_months)
+    is_open_month = bool(len(periods) >= 2 and cutoff < periods[-1].to_timestamp(how="end").normalize())
+    bep, baseline = forecast(monthly, params.forecast_months, open_last=is_open_month)
     bep.update(bep_total_expense=math.ceil(float(monthly.expense.mean()) / params.hosting_price),
                bep_opex_6m=bep_cost)
     forecasts = [r["pred_hybrid"] for r in bep["table"] if r["period"] == "Forecast"]
